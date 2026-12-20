@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>WATCHER</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" />
+    <!-- Font dimuat NON-BLOCKING (trik print→all): dulu stylesheet biasa di
+         <head> memblokir render pertama — bila fonts.googleapis.com hang di
+         ISP yang memblokir domain luar (kondisi yang justru dilayani app ini),
+         halaman bisa blank beberapa detik. Selama font belum siap, fallback
+         font stack CSS yang dipakai. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+    <!-- Tanpa query ?v= — URL ber-query di-cache browser setahun immutable (lihat
+       AGENTS.md); tanpa query Vite menyerve no-cache+ETag → CSS edit selalu segar. -->
+    <script type="module" crossorigin src="/assets/index-BBfZn54j.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-QIAGONVC.css">
+  <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script></head>
+  <body>
+    <div class="app-container">
+      <main id="single-chart-container">
+        <!-- Single chart will be injected here -->
+      </main>
+      <!-- Indicator Settings Modal — kartu mobile-friendly: seksi accordion +
+           scroll vertikal (tanpa auto-shrink) + Save/Cancel sticky.
+           Semua styles ter-scope di #settings-modal (style.css). -->
+      <div id="settings-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Pengaturan" style="display: none; z-index: 10000;">
+        <div class="settings-card">
+          <div class="settings-head">
+            <span class="t">⚙️ Pengaturan</span>
+            <span class="s">buka seksi yang perlu saja</span>
+          </div>
+          <div id="settings-form" class="settings-scroll">
+            <!-- Settings sections (accordion) digenerate oleh setupSettingsModal() -->
+          </div>
+          <div class="settings-savebar">
+            <button type="button" id="settings-cancel-btn" class="stg-btn-cancel">Cancel</button>
+            <button type="button" id="settings-save-btn" class="stg-btn-save">Save</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Coin tabs sidebar -->
+      <aside id="coin-selector-modal" class="coin-sidebar active" aria-label="Daftar koin">
+        <div class="modal-content coin-sidebar-content">
+          <div class="modal-header">
+            <input type="text" id="coin-search" placeholder="Cari koin..." autocomplete="off" aria-label="Cari koin" />
+            <div class="coin-sidebar-filters">
+              <button type="button" id="toggle-favorites" class="fav-filter-btn" title="Hanya tampilkan koin favorit">⭐ Favorit</button>
+              <button type="button" id="toggle-drawings" class="fav-filter-btn" title="Hanya tampilkan koin yang punya gambar (drawing)">✏️ Gambar</button>
+            </div>
+          </div>
+          <div class="coin-sidebar-list-head">
+            <span>KOIN</span>
+            <button type="button" id="sort-change" title="Urutkan perubahan 24 jam dari tertinggi ke terendah">24j ↓</button>
+          </div>
+          <div id="coin-list" class="modal-list" role="tablist" aria-orientation="vertical" aria-label="Koin USDT">
+            <div class="loading-text">Loading USDT Futures...</div>
+          </div>
+        </div> <!-- Penutup modal-content -->
+      </aside>
+      <button type="button" id="coin-sidebar-toggle" class="coin-sidebar-toggle" aria-controls="coin-selector-modal" aria-expanded="true" title="Sembunyikan daftar koin" aria-label="Sembunyikan daftar koin">‹</button>
+      <!-- Label koin aktif: tombol bintang favorit di kiri nama — klik untuk
+           tambah/hapus koin aktif dari ⭐ Favorit (sync dengan daftar koin).
+           Satu baris tanpa spasi agar tidak muncul gap flex tak sengaja. -->
+      <div id="active-symbol-label" class="active-symbol-label" title="Koin aktif" aria-label="Koin aktif" aria-live="polite"><button type="button" id="active-symbol-fav" class="active-symbol-fav" title="Tambah/hapus dari ⭐ Favorit" aria-label="Toggle favorit koin aktif" aria-pressed="false" style="display:none;">☆</button><span id="active-symbol-name">—</span></div>
+
+      <div id="toast-container" class="toast-container"></div>
+      
+      <!-- Nama koin di ruang atas sidebar; gear menempel pada TF 1m di bar tengah. -->
+      <div class="control-panel-top">
+        <div class="top-controls-left">
+          <div class="tf-selector">
+            <button type="button" class="tf-settings-btn" id="settings-btn" title="Settings: Timeframe, Indikator, MA/EMA, cRSI/RSI" aria-label="Buka pengaturan">⚙️</button>
+            <button type="button" class="tf-btn" data-tf="1m">1</button>
+            <button type="button" class="tf-btn tf-btn-extra" data-tf="3m">3</button>
+            <button type="button" class="tf-btn" data-tf="5m">5</button>
+            <button type="button" class="tf-btn active" data-tf="15m">15</button>
+            <button type="button" class="tf-btn tf-btn-extra" data-tf="30m">30</button>
+            <button type="button" class="tf-btn" data-tf="1h">1H</button>
+            <button type="button" class="tf-btn" data-tf="4h">4H</button>
+            <button type="button" class="tf-btn tf-btn-extra" data-tf="12h">12H</button>
+            <button type="button" class="tf-btn" data-tf="1d">1D</button>
+            <button type="button" class="tf-btn tf-btn-extra" data-tf="1w">1W</button>
+            <button type="button" class="tf-btn tf-btn-extra" data-tf="1M">1M</button>
+            <span id="single-candle-timer" class="tf-close-countdown" role="timer" title="Waktu menuju candle berikutnya" aria-label="Waktu menuju candle berikutnya">
+              <span class="tf-close-countdown-icon" aria-hidden="true">⏱</span>
+              <span class="candle-timer">--:--</span>
+            </span>
+            <button type="button" class="tf-more-btn" id="tf-more-btn" title="Timeframe lainnya (3m, 30m, 12H, 1W, 1M)" aria-label="Timeframe lainnya">▾</button>
+          </div>
+        </div>
+
+        <div class="top-controls-right">
+          <!-- Pilih mode tampilan: 1 chart penuh / split 2 TF / split 3 TF -->
+          <div id="layout-toggle-btn" class="layout-mode-group" role="group" aria-label="Mode panel chart">
+            <button type="button" class="layout-mode-btn active" data-view-mode="single" title="Mode 1 Panel penuh">1×</button>
+            <button type="button" class="layout-mode-btn" data-view-mode="dual" title="Split 2 Panel Timeframe">2×</button>
+            <button type="button" class="layout-mode-btn" data-view-mode="triple" title="Split 3 Panel Timeframe">3×</button>
+          </div>
+          <!-- Arah split (mode 2× / 3×): ⇕ baris atas-bawah / ⇔ kolom kiri-kanan -->
+          <button type="button" class="refresh-button" id="layout-orient-btn" title="Arah split: baris / kolom">⇕</button>
+          <!-- Mode Fullscreen Fokus: sembunyikan bar atas, tab browser & taskbar — tampilkan chart saja -->
+          <button type="button" class="refresh-button fullscreen-btn" id="fullscreen-btn" title="Mode Fullscreen Fokus (Shift+F) — tampilkan chart saja" aria-label="Mode Fullscreen Fokus">
+            <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 2 2 2 2 6"/>
+              <polyline points="12 2 16 2 16 6"/>
+              <polyline points="16 12 16 16 12 16"/>
+              <polyline points="2 12 2 16 6 16"/>
+            </svg>
+          </button>
+
+          <!-- HP (≤700px): 7 badge kanan-atas (CAP/15m/1D/RSI/DIV/Trade/Koneksi) diringkas
+               jadi satu tombol ☰ — daftar & wiring-nya di setupBadgeMenu (src/main.js) -->
+          <button type="button" id="badges-more-btn" class="badges-more-btn" title="Scanner, Trade &amp; Koneksi" aria-label="Buka menu scanner, trade &amp; koneksi" aria-haspopup="true" aria-expanded="false">☰</button>
+
+          <!-- Alarm Breadth Capitulation 1h (banyak koin cetak low baru + volume panik sekaligus → dasar pasar) -->
+          <button type="button" id="capitulation-btn" class="capitulation-badge" data-state="off" title="🧯 Breadth Capitulation Alarm (1h, top 120 koin) — klik untuk buka panel">
+            <span class="cap-dot"></span><span id="capitulation-label" data-short="🧯">🧯 CAP</span><span id="capitulation-count" class="dmb-count" style="display:none;">0</span>
+          </button>
+
+          <!-- Detektor Koin TF 15m Lagi Nanjak & Pucuk Short (EMA 9/21 + MA 25/99) -->
+          <button type="button" id="climb15m-btn" class="climb15m-badge" data-state="off" title="15m Nanjak &amp; Pucuk Short Detector (EMA 9/21 + MA 25/99) — klik untuk buka panel">
+            <span class="c15-dot"></span><span id="climb15m-label" data-short="⛰️">⛰️ 15m</span><span id="climb15m-count" class="dmb-count" style="display:none;">0</span>
+          </button>
+
+          <!-- Scanner Harian 1D Pillar & Accumulation Hunter (Creeping Breakout & Post-Tiang Sticky OI) -->
+          <button type="button" id="pillar-scan-btn" class="pillar-scan-badge" data-state="off" title="1D Pillar &amp; Accumulation Scanner (Creeping Breakout &amp; Post-Tiang Sticky OI) — klik untuk buka panel">
+            <span class="psb-dot"></span><span id="pillar-scan-label" data-short="🚀">🚀 1D</span><span id="pillar-scan-count" class="dmb-count" style="display:none;">0</span>
+          </button>
+
+          <!-- Monitor Live RSI Koin Favorit (default 5m, urut RSI tertinggi + alert ≥ 70) -->
+          <button type="button" id="fav-rsi-btn" class="fav-rsi-badge" data-state="off" title="Favorite Coins Live RSI Monitor (5m) — klik untuk buka box monitor">
+            <span class="frb-dot"></span><span id="fav-rsi-label" data-short="⭐">⭐ RSI</span><span id="fav-rsi-count" class="dmb-count" style="display:none;">0</span>
+          </button>
+
+          <!-- Monitor Deteksi Wick Divergence (5m+, 0-Delay Candle Close) -->
+          <button type="button" id="div-monitor-btn" class="div-monitor-badge" data-state="off" title="Wick Divergence Monitor (5m+) — klik untuk buka panel &amp; riwayat sinyal">
+            <span class="dmb-dot"></span><span id="div-monitor-label" data-short="📡">📡 DIV</span><span id="div-monitor-count" class="dmb-count" style="display:none;">0</span>
+          </button>
+
+          <!-- Badge Mode Trading Binance: DEMO / LIVE (klik = buka Pengaturan Trading) -->
+          <button type="button" id="trade-mode-badge" class="trade-mode-badge" data-mode="off" title="Status Trading Binance — klik untuk atur API Key / pindah Demo ↔ Live">
+            <span class="tmb-dot"></span><span id="trade-mode-label" data-short="🔑">🔑 Trade</span>
+          </button>
+
+          <!-- Status jalur koneksi: DIRECT / GATEWAY / RELAY / OFFLINE (klik = atur relay) -->
+          <div id="conn-badge" class="conn-badge" title="Status jalur koneksi — klik untuk atur jalur cadangan (relay)">
+            <span class="conn-dot"></span><span id="conn-label">…</span>
+          </div>
+        </div>
+      </div>
+      <!-- Quick Favorites Bar -->
+      <div id="favorites-bar" class="favorites-bar"></div>
+    </div> <!-- Penutup app-container -->
+
+    <!-- Drawing Toolbar (Bottom Left) -->
+    <div id="drawing-toolbar" class="drawing-toolbar">
+      <button type="button" class="draw-tool-btn" id="draw-horiz-btn" title="Garis Horizontal (2-Titik)">─</button>
+      <button type="button" class="draw-tool-btn" id="draw-trend-btn" title="Garis Miring / Trendline (2-Titik Draggable)">╱</button>
+      <button type="button" class="draw-tool-btn" id="draw-arrow-btn" title="Panah / Arrow (klik titik pangkal, lalu titik tujuan yang ditunjuk)" style="font-size: 15px;">↗</button>
+      <button type="button" class="draw-tool-btn" id="draw-rect-btn" title="Kotak / Rectangle (klik sudut awal, lalu sudut seberangnya)" style="font-size: 17px;">▭</button>
+      <button type="button" class="draw-tool-btn" id="draw-poi-btn" title="POI Levels (2 titik, menampilkan garis level seperti Fibo)" style="font-size: 13px; font-weight: 800;">POI</button>
+      <button type="button" class="draw-tool-btn" id="draw-circle-btn" title="Bulat / Lingkaran (klik sudut awal, lalu sudut seberangnya untuk melingkari area)" style="font-size: 16px;">◯</button>
+      <button type="button" class="draw-tool-btn" id="draw-fibo-btn" title="Fibonacci Retracement (klik awal swing, lalu klik akhir swing)">ƒ</button>
+      <button type="button" class="draw-tool-btn" id="draw-fibext-btn" title="Trend-Based Fib Extension (3 klik: awal gelombang → puncak → akhir pullback)">ƒ³</button>
+      <button type="button" class="draw-tool-btn" id="draw-text-btn" title="Teks (klik posisi di chart, lalu ketik — Enter baris baru, klik ✓/luar simpan, Esc batal)" style="font-weight: 800; font-size: 15px;">T</button>
+      <button type="button" class="draw-tool-btn" id="draw-lock-btn" title="Kunci Semua Garis (🔒 Kunci / 🔓 Buka Kunci)">🔓</button>
+      <!-- SNAP ke ekor candle: magnet — ujung garis/drawing nempel otomatis ke ujung wick (high/low) candle terdekat -->
+      <button type="button" class="draw-tool-btn" id="draw-snap-btn" title="SNAP ke ekor candle: ON">🧲</button>
+
+      <!-- Warna/ketebalan/gaya/opacity/ukuran huruf TIDAK ADA DI SINI lagi —
+           semuanya pindah ke toolbar melayang yang muncul saat drawing di-klik
+           (ala TradingView). Nilai terakhir yang dipakai jadi default drawing
+           berikutnya, jadi alur "gambar dulu → atur lewat toolbar melayang"
+           tetap berlaku. -->
+      <!-- Undo/Redo gambar — batalkan edit yang tidak sengaja (buat / geser / hapus /
+           warna / teks / kunci kemiringan). Riwayat per koin, hanya selama tab terbuka;
+           tombol redup & tidak bisa diklik kalau tidak ada yang bisa dibatalkan. -->
+      <button type="button" class="draw-tool-btn" id="draw-undo-btn" title="Undo gambar (Ctrl+Z)" aria-label="Undo gambar" aria-keyshortcuts="Control+Z" disabled>↶</button>
+      <button type="button" class="draw-tool-btn" id="draw-redo-btn" title="Redo gambar (Ctrl+Y)" aria-label="Redo gambar" aria-keyshortcuts="Control+Y" disabled>↷</button>
+      <!-- Delete Button -->
+      <button type="button" class="draw-tool-btn" id="draw-trash-btn" title="Hapus Garis Aktif / Semua Garis Koin Ini">🗑️</button>
+      <!-- Quick Trade Setup (Entry + SL → App Binance HP) -->
+      <button type="button" class="draw-tool-btn trade-tool-btn" id="trade-setup-btn" title="Quick Trade Setup Entry + SL (Shift+T) — klik titik Entry lalu klik titik SL di chart">⚡</button>
+    </div>
+
+    <!-- Export/Import Gambar (drawing semua koin) — nempel di atas tombol Go to Date -->
+    <button type="button" id="draw-export-btn" class="draw-io-fab" title="Export Gambar Semua Koin (simpan file JSON)">⬇️</button>
+    <button type="button" id="draw-import-btn" class="draw-io-fab" title="Import Gambar dari File JSON">⬆️</button>
+
+    <!-- Export Screenshot — checklist area (chart utama / cRSI / StochRSI / label koin),
+         hasil PNG ter-download + ter-copy ke clipboard. Paling atas di stack FAB kiri. -->
+    <button type="button" id="shot-fab" class="draw-io-fab" title="Export Screenshot (pilih area)">📷</button>
+    <!-- Zoom Candle Live — fokus candle terakhir yang sedang jalan, besar di tengah
+         chart sedikit condong ke sumbu harga. Klik lagi = kembali ke view sebelumnya. -->
+    <button type="button" id="zoom-live-btn" class="draw-io-fab" title="Zoom ke candle live (Z) — klik lagi utk kembali | Shift+Scroll = zoom vertikal candle (klik 2x sumbu harga utk reset)" aria-pressed="false">🔍</button>
+    <!-- Tombol keluar Fullscreen Fokus — hanya muncul saat mode fullscreen aktif (di atas 📷) -->
+    <button type="button" id="fullscreen-exit-btn" class="fullscreen-exit-fab" title="Keluar Fullscreen (Esc / Shift+F)" aria-label="Keluar Mode Fullscreen Fokus">
+      <svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="2 6 6 6 6 2"/>
+        <polyline points="16 6 12 6 12 2"/>
+        <polyline points="12 16 12 12 16 12"/>
+        <polyline points="6 16 6 12 2 12"/>
+      </svg>
+    </button>
+    <input type="file" id="draw-import-file" accept=".json,application/json" style="display:none;">
+
+    <!-- Go to Date — lompat ke tanggal & waktu tertentu, nempel di atas tombol Set Target -->
+    <button type="button" id="gotodate-btn" class="gotodate-fab" title="Lompat ke tanggal &amp; waktu tertentu di chart">📅</button>
+
+    <!-- Catatan rencana trading — tombol mengambang tetap terpisah dari toolbar chart -->
+    <button type="button" id="floating-notes-toggle" class="floating-notes-fab" title="Buka Notes" aria-label="Buka Notes" aria-controls="floating-notes-panel" aria-expanded="false">📝</button>
+    <aside id="floating-notes-panel" class="floating-notes-panel" role="dialog" aria-labelledby="floating-notes-title" aria-hidden="true" style="display:none">
+      <div class="floating-notes-head" title="Seret untuk memindahkan panel Notes">
+        <div class="floating-notes-heading">
+          <strong id="floating-notes-title">📝 Notes</strong>
+        </div>
+        <button type="button" id="floating-notes-close" class="floating-notes-close" title="Sembunyikan Notes" aria-label="Sembunyikan Notes">×</button>
+      </div>
+      <textarea id="floating-notes-text" maxlength="20000" spellcheck="true" aria-label="Catatan rencana" placeholder="Contoh:&#10;• Pantau BTC di area harga tertentu&#10;• Tunggu konfirmasi candle close di atas resistance..."></textarea>
+      <div class="floating-notes-foot">
+        <span id="floating-notes-count">0 / 20.000</span>
+      </div>
+      <!-- Handle drag-resize bebas (pojok kanan-bawah) — ukuran tersimpan per perangkat -->
+      <div class="floating-notes-resize" title="Seret untuk ubah ukuran panel" aria-hidden="true"></div>
+    </aside>
+
+    <!-- Toggle mode Set Target -->
+    <button type="button" id="target-toggle-btn" class="target-toggle-btn" title="Set Target: OFF">🎯</button>
+
+    <!-- Toggle Hide/Show semua toolbar & tombol pojok kiri bawah (Shift+H) -->
+    <button type="button" id="tools-toggle-btn" class="tools-toggle-btn" title="Sembunyikan toolbar kiri (Shift+H)" aria-label="Sembunyikan atau tampilkan toolbar kiri" aria-expanded="true">
+      <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="4 6 9 11 14 6"/>
+      </svg>
+    </button>
+
+    <!-- Bar Shortcut Cepat Hide/Show Fitur & Indikator (independen & bisa di-minimize) -->
+    <div id="quick-vis-bar" class="quick-vis-bar" role="toolbar" aria-label="Shortcut hide dan show indikator">
+      <button type="button" id="quick-vis-toggle-btn" class="quick-vis-toggle-btn" title="Sembunyikan shortcut indikator" aria-label="Minimize atau buka shortcut indikator" aria-expanded="true">
+        <svg class="qv-eye" viewBox="0 0 18 18" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M1.5 9s2.8-5 7.5-5 7.5 5 7.5 5-2.8 5-7.5 5-7.5-5-7.5-5z"/>
+          <circle cx="9" cy="9" r="2.2"/>
+        </svg>
+        <svg class="qv-chev" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="8 2.5 4 6 8 9.5"/>
+        </svg>
+      </button>
+      <div id="quick-vis-list" class="quick-vis-list">
+        <button type="button" class="qv-btn" data-qv="vwap" title="Show/Hide VWAP (+ Bands)">VW</button>
+        <button type="button" class="qv-btn" data-qv="bb" title="Show/Hide Bollinger Bands">BB</button>
+        <button type="button" class="qv-btn" data-qv="super" title="Show/Hide Supertrend (SUPER)">SP</button>
+        <button type="button" class="qv-btn" data-qv="maema" title="Show/Hide Garis MA &amp; EMA">MA</button>
+        <button type="button" class="qv-btn" data-qv="atl" title="Show/Hide Auto Trendlines">TL</button>
+        <button type="button" class="qv-btn" data-qv="ms" title="Show/Hide Market Structure / ICT">MS</button>
+        <button type="button" class="qv-btn" data-qv="sd" title="Show/Hide Zona Supply &amp; Demand">SD</button>
+        <button type="button" class="qv-btn" data-qv="ob" title="Show/Hide Order Block">OB</button>
+        <button type="button" class="qv-btn" data-qv="r1d" title="Show/Hide Support &amp; Resistance 1D">1D</button>
+        <button type="button" class="qv-btn" data-qv="exh" title="Show/Hide Exhaustion &amp; Divergence">EX</button>
+        <button type="button" class="qv-btn" data-qv="dtrap" title="Show/Hide Peringatan Candle Delta Trap (Candle vs Volume Delta Berlawanan)">DT</button>
+        <button type="button" class="qv-btn" data-qv="liq" title="Show/Hide detektor liquidation (ambang sesuai pengaturan)">LQ</button>
+        <button type="button" id="quick-vis-subpanes-btn" class="qv-btn" title="Sembunyikan sementara panel bawah: Volume, RSI, dan StochRSI" aria-label="Sembunyikan sementara panel indikator bawah" aria-pressed="false">IND</button>
+        <button type="button" id="quick-vis-hide-all-btn" class="qv-btn qv-hide-all-btn" title="Sembunyikan sementara semua fitur" aria-label="Sembunyikan sementara semua fitur" aria-pressed="false">X</button>
+      </div>
+    </div>
+
+    <script>
+      // Watchdog boot: poll tiap 2 detik (hanya menghitung waktu saat tab terlihat).
+      //   - Boot sehat (daftar koin terisi ATAU canvas chart ada) → banner
+      //     dibersihkan & polling berhenti.
+      //   - >15 detik tanpa tanda hidup → banner darurat di BAWAH layar (dengan tombol ×)
+      //     agar tidak menutupi #conn-badge di kanan atas saat user perlu mengatur RELAY.
+      (function () {
+        var BANNER_ID = 'boot-stuck-banner';
+        var visibleMs = 0;
+        var lastTick = Date.now();
+        var shown = false;
+        var dismissed = false;
+        var timer = setInterval(function () {
+          var now = Date.now();
+          if (!document.hidden) visibleMs += (now - lastTick);
+          lastTick = now;
+
+          var list = document.getElementById('coin-list');
+          var listFilled = !!(list && list.children.length > 0 && !list.querySelector('.loading-text'));
+          var booted = listFilled || document.querySelector('canvas');
+          if (booted) {
+            if (shown) {
+              var old = document.getElementById(BANNER_ID);
+              if (old) old.remove();
+            }
+            clearInterval(timer);
+            return;
+          }
+          if (!shown && !dismissed && visibleMs >= 15000) {
+            shown = true;
+            var b = document.createElement('div');
+            b.id = BANNER_ID;
+            b.style.cssText = 'position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:99999;' +
+              'max-width:min(560px,calc(100vw - 24px));background:#7f1d1d;color:#fff;padding:10px 34px 10px 14px;' +
+              'border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.3);font:600 12.5px/1.4 Inter,sans-serif;text-align:left;';
+            var msg = document.createElement('span');
+            msg.textContent = 'Aplikasi belum berhasil memuat data. Cek koneksi / atur GATEWAY atau RELAY (klik badge koneksi di kanan atas — di HP: buka ☰ dulu), pastikan server berjalan, atau hard refresh (Ctrl+Shift+R).';
+            var closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.setAttribute('aria-label', 'Tutup peringatan');
+            closeBtn.textContent = '×';
+            closeBtn.style.cssText = 'position:absolute;top:6px;right:8px;background:transparent;border:none;color:#fff;font-size:18px;line-height:1;cursor:pointer;padding:2px 4px;';
+            closeBtn.onclick = function () { dismissed = true; b.remove(); clearInterval(timer); };
+            b.appendChild(msg);
+            b.appendChild(closeBtn);
+            (document.body || document.documentElement).appendChild(b);
+          }
+        }, 2000);
+      })();
+    </script>
+  </body>
+</html>
