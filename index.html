@@ -21,10 +21,10 @@
     <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
     <!-- Tanpa query ?v= — URL ber-query di-cache browser setahun immutable (lihat
        AGENTS.md); tanpa query Vite menyerve no-cache+ETag → CSS edit selalu segar. -->
-    <script type="module" crossorigin src="/assets/index-CXEEvS0Y.js"></script>
+    <script type="module" crossorigin src="/assets/index-D_i1EqVA.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-CkO7box4.css">
   <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script></head>
-  <body>
+  <body class="tools-hidden">
     <div class="app-container">
       <main id="single-chart-container">
         <!-- Single chart will be injected here -->
@@ -49,7 +49,7 @@
       </div>
 
       <!-- Coin tabs sidebar -->
-      <aside id="coin-selector-modal" class="coin-sidebar active" aria-label="Daftar koin">
+      <aside id="coin-selector-modal" class="coin-sidebar" aria-label="Daftar koin">
         <div class="modal-content coin-sidebar-content">
           <div class="modal-header">
             <input type="text" id="coin-search" placeholder="Cari koin..." autocomplete="off" aria-label="Cari koin" />
@@ -67,7 +67,7 @@
           </div>
         </div> <!-- Penutup modal-content -->
       </aside>
-      <button type="button" id="coin-sidebar-toggle" class="coin-sidebar-toggle" aria-controls="coin-selector-modal" aria-expanded="true" title="Sembunyikan daftar koin" aria-label="Sembunyikan daftar koin">‹</button>
+      <button type="button" id="coin-sidebar-toggle" class="coin-sidebar-toggle" aria-controls="coin-selector-modal" aria-expanded="false" title="Tampilkan daftar koin" aria-label="Tampilkan daftar koin">›</button>
       <!-- Label koin aktif: tombol bintang favorit di kiri nama — klik untuk
            tambah/hapus koin aktif dari ⭐ Favorit (sync dengan daftar koin).
            Satu baris tanpa spasi agar tidak muncul gap flex tak sengaja. -->
@@ -247,15 +247,15 @@
     <button type="button" id="target-toggle-btn" class="target-toggle-btn" title="Set Target: OFF">🎯</button>
 
     <!-- Toggle Hide/Show semua toolbar & tombol pojok kiri bawah (Shift+H) -->
-    <button type="button" id="tools-toggle-btn" class="tools-toggle-btn" title="Sembunyikan toolbar kiri (Shift+H)" aria-label="Sembunyikan atau tampilkan toolbar kiri" aria-expanded="true">
+    <button type="button" id="tools-toggle-btn" class="tools-toggle-btn" title="Tampilkan toolbar kiri (Shift+H)" aria-label="Sembunyikan atau tampilkan toolbar kiri" aria-expanded="false">
       <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="4 6 9 11 14 6"/>
       </svg>
     </button>
 
     <!-- Bar Shortcut Cepat Hide/Show Fitur & Indikator (independen & bisa di-minimize) -->
-    <div id="quick-vis-bar" class="quick-vis-bar" role="toolbar" aria-label="Shortcut hide dan show indikator">
-      <button type="button" id="quick-vis-toggle-btn" class="quick-vis-toggle-btn" title="Sembunyikan shortcut indikator" aria-label="Minimize atau buka shortcut indikator" aria-expanded="true">
+    <div id="quick-vis-bar" class="quick-vis-bar is-collapsed" role="toolbar" aria-label="Shortcut hide dan show indikator">
+      <button type="button" id="quick-vis-toggle-btn" class="quick-vis-toggle-btn" title="Buka shortcut hide/show indikator" aria-label="Minimize atau buka shortcut indikator" aria-expanded="false">
         <svg class="qv-eye" viewBox="0 0 18 18" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M1.5 9s2.8-5 7.5-5 7.5 5 7.5 5-2.8 5-7.5 5-7.5-5-7.5-5z"/>
           <circle cx="9" cy="9" r="2.2"/>
