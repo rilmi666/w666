@@ -22,7 +22,7 @@ const exports = module.exports;
  * ANALYZER Companion — Trade Engine (USDT-M Futures: DEMO & LIVE)
  * ----------------------------------------------------------------
  * Modul eksekusi & sinkronisasi akun pribadi Binance USDⓈ-M Futures yang berjalan
- * 100% lokal di mesin pengguna (127.0.0.1:8125).
+ * 100% lokal di mesin pengguna (127.0.0.1:8126).
  *
  * Fitur utama:
  *   1. Dua lingkungan terisolasi:

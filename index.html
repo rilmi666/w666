@@ -6,7 +6,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <title>WATCHER</title>
+    <title>BACKTEST</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" />
@@ -21,8 +21,8 @@
     <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
     <!-- Tanpa query ?v= — URL ber-query di-cache browser setahun immutable (lihat
        AGENTS.md); tanpa query Vite menyerve no-cache+ETag → CSS edit selalu segar. -->
-    <script type="module" crossorigin src="/assets/index-BBfZn54j.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-QIAGONVC.css">
+    <script type="module" crossorigin src="/assets/index-CXEEvS0Y.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CkO7box4.css">
   <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script></head>
   <body>
     <div class="app-container">
@@ -100,13 +100,13 @@
         </div>
 
         <div class="top-controls-right">
-          <!-- Pilih mode tampilan: 1 chart penuh / split 2 TF / split 3 TF -->
           <div id="layout-toggle-btn" class="layout-mode-group" role="group" aria-label="Mode panel chart">
-            <button type="button" class="layout-mode-btn active" data-view-mode="single" title="Mode 1 Panel penuh">1×</button>
-            <button type="button" class="layout-mode-btn" data-view-mode="dual" title="Split 2 Panel Timeframe">2×</button>
-            <button type="button" class="layout-mode-btn" data-view-mode="triple" title="Split 3 Panel Timeframe">3×</button>
+            <button type="button" class="layout-mode-btn" data-view-mode="single" title="Mode 1 panel">1×</button>
+            <button type="button" class="layout-mode-btn active" data-view-mode="four" title="Mode 4 panel">4×</button>
+            <button type="button" class="layout-mode-btn" data-view-mode="five" title="Mode 5 panel">5×</button>
+            <button type="button" class="layout-mode-btn" data-view-mode="six" title="Mode 6 panel">6×</button>
           </div>
-          <!-- Arah split (mode 2× / 3×): ⇕ baris atas-bawah / ⇔ kolom kiri-kanan -->
+          <!-- Arah split: ⇕ atas-bawah / ⇔ kiri-kanan -->
           <button type="button" class="refresh-button" id="layout-orient-btn" title="Arah split: baris / kolom">⇕</button>
           <!-- Mode Fullscreen Fokus: sembunyikan bar atas, tab browser & taskbar — tampilkan chart saja -->
           <button type="button" class="refresh-button fullscreen-btn" id="fullscreen-btn" title="Mode Fullscreen Fokus (Shift+F) — tampilkan chart saja" aria-label="Mode Fullscreen Fokus">
@@ -118,8 +118,10 @@
             </svg>
           </button>
 
-          <!-- HP (≤700px): 7 badge kanan-atas (CAP/15m/1D/RSI/DIV/Trade/Koneksi) diringkas
-               jadi satu tombol ☰ — daftar & wiring-nya di setupBadgeMenu (src/main.js) -->
+          <!-- Minimize badge kanan-atas (CAP/15m/1D/RSI/DIV/Trade/Koneksi) jadi ☰:
+               HP (≤700px) selalu diringkas; PC bisa minimize/expand (state di
+               BACKTEST_badges_collapsed). Daftar & wiring-nya di setupBadgeMenu
+               (src/main.js) — title/aria disegarkan _syncBadgesMoreBtn -->
           <button type="button" id="badges-more-btn" class="badges-more-btn" title="Scanner, Trade &amp; Koneksi" aria-label="Buka menu scanner, trade &amp; koneksi" aria-haspopup="true" aria-expanded="false">☰</button>
 
           <!-- Alarm Breadth Capitulation 1h (banyak koin cetak low baru + volume panik sekaligus → dasar pasar) -->
@@ -202,7 +204,7 @@
     <button type="button" id="shot-fab" class="draw-io-fab" title="Export Screenshot (pilih area)">📷</button>
     <!-- Zoom Candle Live — fokus candle terakhir yang sedang jalan, besar di tengah
          chart sedikit condong ke sumbu harga. Klik lagi = kembali ke view sebelumnya. -->
-    <button type="button" id="zoom-live-btn" class="draw-io-fab" title="Zoom ke candle live (Z) — klik lagi utk kembali | Shift+Scroll = zoom vertikal candle (klik 2x sumbu harga utk reset)" aria-pressed="false">🔍</button>
+    <button type="button" id="zoom-live-btn" class="draw-io-fab" title="Zoom ke candle live (Z) — klik lagi utk kembali | Shift+Scroll = zoom vertikal candle | klik kanan + seret atas/bawah = zoom vertikal" aria-pressed="false">🔍</button>
     <!-- Tombol keluar Fullscreen Fokus — hanya muncul saat mode fullscreen aktif (di atas 📷) -->
     <button type="button" id="fullscreen-exit-btn" class="fullscreen-exit-fab" title="Keluar Fullscreen (Esc / Shift+F)" aria-label="Keluar Mode Fullscreen Fokus">
       <svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -226,8 +228,15 @@
         </div>
         <button type="button" id="floating-notes-close" class="floating-notes-close" title="Sembunyikan Notes" aria-label="Sembunyikan Notes">×</button>
       </div>
-      <textarea id="floating-notes-text" maxlength="20000" spellcheck="true" aria-label="Catatan rencana" placeholder="Contoh:&#10;• Pantau BTC di area harga tertentu&#10;• Tunggu konfirmasi candle close di atas resistance..."></textarea>
+      <div class="floating-notes-body">
+        <textarea id="floating-notes-text" maxlength="20000" spellcheck="true" aria-label="Catatan rencana, ketik @ untuk mencari koin" aria-controls="floating-notes-suggestions" placeholder="Contoh:&#10;• Pantau @BTC di area harga tertentu&#10;• Ketik @ untuk mencari koin..."></textarea>
+        <div id="floating-notes-preview" class="floating-notes-preview" hidden></div>
+        <div id="floating-notes-suggestions" class="floating-notes-suggestions" role="listbox" aria-label="Pilihan koin" hidden></div>
+      </div>
+      <div id="floating-notes-links" class="floating-notes-links" aria-label="Tautan koin" hidden></div>
       <div class="floating-notes-foot">
+        <button type="button" id="floating-notes-mode" class="floating-notes-mode">Baca</button>
+        <span class="floating-notes-hint">@ untuk koin</span>
         <span id="floating-notes-count">0 / 20.000</span>
       </div>
       <!-- Handle drag-resize bebas (pojok kanan-bawah) — ukuran tersimpan per perangkat -->
