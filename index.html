@@ -21,8 +21,8 @@
     <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
     <!-- Tanpa query ?v= — URL ber-query di-cache browser setahun immutable (lihat
        AGENTS.md); tanpa query Vite menyerve no-cache+ETag → CSS edit selalu segar. -->
-    <script type="module" crossorigin src="/assets/index-D_i1EqVA.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-CkO7box4.css">
+    <script type="module" crossorigin src="/assets/index-BZ2OyrZk.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-B9lgcZin.css">
   <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script></head>
   <body class="tools-hidden">
     <div class="app-container">
@@ -71,13 +71,13 @@
       <!-- Label koin aktif: tombol bintang favorit di kiri nama — klik untuk
            tambah/hapus koin aktif dari ⭐ Favorit (sync dengan daftar koin).
            Satu baris tanpa spasi agar tidak muncul gap flex tak sengaja. -->
-      <div id="active-symbol-label" class="active-symbol-label" title="Koin aktif" aria-label="Koin aktif" aria-live="polite"><button type="button" id="active-symbol-fav" class="active-symbol-fav" title="Tambah/hapus dari ⭐ Favorit" aria-label="Toggle favorit koin aktif" aria-pressed="false" style="display:none;">☆</button><span id="active-symbol-name">—</span></div>
 
       <div id="toast-container" class="toast-container"></div>
       
       <!-- Nama koin di ruang atas sidebar; gear menempel pada TF 1m di bar tengah. -->
       <div class="control-panel-top">
         <div class="top-controls-left">
+          <div id="active-symbol-label" class="active-symbol-label" title="Koin aktif" aria-label="Koin aktif" aria-live="polite"><button type="button" id="active-symbol-fav" class="active-symbol-fav" title="Tambah/hapus dari ⭐ Favorit" aria-label="Toggle favorit koin aktif" aria-pressed="false" style="display:none;">☆</button><span id="active-symbol-name">—</span></div>
           <div class="tf-selector">
             <button type="button" class="tf-settings-btn" id="settings-btn" title="Settings: Timeframe, Indikator, MA/EMA, cRSI/RSI" aria-label="Buka pengaturan">⚙️</button>
             <button type="button" class="tf-btn" data-tf="1m">1</button>
@@ -97,14 +97,28 @@
             </span>
             <button type="button" class="tf-more-btn" id="tf-more-btn" title="Timeframe lainnya (3m, 30m, 12H, 1W, 1M)" aria-label="Timeframe lainnya">▾</button>
           </div>
+          <button type="button" id="market-analysis-btn" class="market-analysis-btn" title="Analisa multi-timeframe koin aktif" aria-label="Analisa multi-timeframe" aria-expanded="false">
+            <span class="market-analysis-help-icon" aria-hidden="true">?</span><span class="market-analysis-label ma-sr-only">Analisa</span>
+          </button>
+          <button type="button" id="market-analysis-lines-btn" class="market-analysis-lines-btn" title="Garis analisa belum tersedia" aria-label="Tampilkan atau sembunyikan garis analisa" aria-pressed="false" disabled>
+            <span class="market-analysis-lines-icon" aria-hidden="true"></span><span class="market-analysis-lines-label ma-sr-only">Garis</span>
+          </button>
         </div>
 
         <div class="top-controls-right">
           <div id="layout-toggle-btn" class="layout-mode-group" role="group" aria-label="Mode panel chart">
-            <button type="button" class="layout-mode-btn" data-view-mode="single" title="Mode 1 panel">1×</button>
-            <button type="button" class="layout-mode-btn active" data-view-mode="four" title="Mode 4 panel">4×</button>
-            <button type="button" class="layout-mode-btn" data-view-mode="five" title="Mode 5 panel">5×</button>
-            <button type="button" class="layout-mode-btn" data-view-mode="six" title="Mode 6 panel">6×</button>
+            <button type="button" class="layout-mode-btn" data-view-mode="single" title="Mode 1 panel">1</button>
+            <button type="button" class="layout-mode-btn" data-view-mode="two" title="Mode 2 panel">2</button>
+            <button type="button" class="layout-mode-btn" data-view-mode="three" title="Mode 3 panel">3</button>
+            <button type="button" class="layout-mode-btn active" data-view-mode="four" title="Mode 4 panel">4</button>
+            <button type="button" class="layout-mode-btn" data-view-mode="five" title="Mode 5 panel">5</button>
+            <select id="layout-mode-select" class="layout-mode-select" aria-label="Jumlah panel" title="Pilih jumlah panel">
+              <option value="single">1</option>
+              <option value="two">2</option>
+              <option value="three">3</option>
+              <option value="four" selected>4</option>
+              <option value="five">5</option>
+            </select>
           </div>
           <!-- Arah split: ⇕ atas-bawah / ⇔ kiri-kanan -->
           <button type="button" class="refresh-button" id="layout-orient-btn" title="Arah split: baris / kolom">⇕</button>
@@ -137,6 +151,15 @@
           <!-- Scanner Harian 1D Pillar & Accumulation Hunter (Creeping Breakout & Post-Tiang Sticky OI) -->
           <button type="button" id="pillar-scan-btn" class="pillar-scan-badge" data-state="off" title="1D Pillar &amp; Accumulation Scanner (Creeping Breakout &amp; Post-Tiang Sticky OI) — klik untuk buka panel">
             <span class="psb-dot"></span><span id="pillar-scan-label" data-short="🚀">🚀 1D</span><span id="pillar-scan-count" class="dmb-count" style="display:none;">0</span>
+          </button>
+
+          <button type="button" id="daily-support-btn" class="pillar-scan-badge daily-support-badge" data-state="off" title="Scanner koin dekat support dan resistance harian">
+            <span class="psb-dot"></span><span data-short="SR">S/R 1D</span>
+          </button>
+
+          <!-- Scanner candle yang wick-nya menembus Bollinger Band pada TF 1H+ -->
+          <button type="button" id="bb-out-btn" class="pillar-scan-badge bb-out-badge" data-state="idle" title="🎈 BB Outside Scanner (wick candle close di luar band, TF 1H+) — klik untuk scan">
+            <span class="psb-dot"></span><span class="bb-out-label" data-short="🎈 BB">🎈 BB</span><span class="dmb-count" style="display:none;">0</span>
           </button>
 
           <!-- Monitor Live RSI Koin Favorit (default 5m, urut RSI tertinggi + alert ≥ 70) -->
@@ -219,6 +242,16 @@
     <!-- Go to Date — lompat ke tanggal & waktu tertentu, nempel di atas tombol Set Target -->
     <button type="button" id="gotodate-btn" class="gotodate-fab" title="Lompat ke tanggal &amp; waktu tertentu di chart">📅</button>
 
+    <!-- Bookmark candle tersimpan lokal, dibuka dari seluruh mode panel -->
+    <button type="button" id="bookmarks-btn" class="draw-io-fab bookmarks-fab" title="Buka bookmark area chart" aria-label="Buka bookmark area chart" aria-controls="bookmarks-panel" aria-expanded="false"><span aria-hidden="true">🔖</span><span id="bookmarks-count" class="bookmarks-count">0</span></button>
+    <aside id="bookmarks-panel" class="bookmarks-panel" role="dialog" aria-labelledby="bookmarks-title" aria-hidden="true" style="display:none">
+      <div class="bookmarks-head">
+        <strong id="bookmarks-title">🔖 Bookmark Area</strong>
+        <button type="button" id="bookmarks-close" class="bookmarks-close" title="Tutup bookmark" aria-label="Tutup bookmark">×</button>
+      </div>
+      <div id="bookmarks-list" class="bookmarks-list" role="list" aria-label="Bookmark candle tersimpan"></div>
+    </aside>
+
     <!-- Catatan rencana trading — tombol mengambang tetap terpisah dari toolbar chart -->
     <button type="button" id="floating-notes-toggle" class="floating-notes-fab" title="Buka Notes" aria-label="Buka Notes" aria-controls="floating-notes-panel" aria-expanded="false">📝</button>
     <aside id="floating-notes-panel" class="floating-notes-panel" role="dialog" aria-labelledby="floating-notes-title" aria-hidden="true" style="display:none">
@@ -267,7 +300,9 @@
       <div id="quick-vis-list" class="quick-vis-list">
         <button type="button" class="qv-btn" data-qv="vwap" title="Show/Hide VWAP (+ Bands)">VW</button>
         <button type="button" class="qv-btn" data-qv="bb" title="Show/Hide Bollinger Bands">BB</button>
+        <button type="button" class="qv-btn" data-qv="kc" title="Show/Hide Keltner Channel">KC</button>
         <button type="button" class="qv-btn" data-qv="super" title="Show/Hide Supertrend (SUPER)">SP</button>
+        <button type="button" class="qv-btn" data-qv="sar" title="Show/Hide Parabolic SAR dots">SAR</button>
         <button type="button" class="qv-btn" data-qv="maema" title="Show/Hide Garis MA &amp; EMA">MA</button>
         <button type="button" class="qv-btn" data-qv="atl" title="Show/Hide Auto Trendlines">TL</button>
         <button type="button" class="qv-btn" data-qv="ms" title="Show/Hide Market Structure / ICT">MS</button>
